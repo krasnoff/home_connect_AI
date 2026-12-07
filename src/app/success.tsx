@@ -11,7 +11,7 @@ export default function SuccessScreen() {
         <View style={styles.card}>
           <Text style={styles.brand}>HomeConnectAI</Text>
           <Text accessibilityRole="header" style={styles.title}>Login successful</Text>
-          <Text style={styles.description}>Welcome, admin. You are now logged in.</Text>
+          <Text style={styles.description}>You are now logged in.</Text>
           <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
             <Text style={styles.buttonText}>Log out</Text>
           </Pressable>

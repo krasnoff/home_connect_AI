@@ -4,6 +4,15 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 
 ## Get started
 
+The app bundles `assets/models/mobile_actions_q8_ekv1024.litertlm` using Metro's
+`litertlm` asset extension. The login screen prepares this local asset with
+`expo-asset` and enables login once its local URI is available. The hook exposes
+`localUri` for a compatible model runtime. No Hugging Face URL is required.
+
+Restart Metro with `npx expo start --clear` after changing its configuration.
+During development the asset may be fetched from Metro; an installed release
+build includes it. Create a new app build to ship the bundled model.
+
 1. Install dependencies
 
    ```bash

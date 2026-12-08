@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/auth';
 import { styles } from '@/styles/auth';
 import { useApi } from '@/hooks/useApi';
 import { isAuthTokens } from '@/types/auth';
+import { useModelDownload } from '@/hooks/useModelDownload';
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const model = useModelDownload();
   const [clientId, setClientId] = useState('');
   const [authorizationCode, setAuthorizationCode] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +26,7 @@ export default function LoginScreen() {
   const { execute, isLoading } = useApi('POST', url, payload, 'application/x-www-form-urlencoded');
 
   async function submit() {
-    if (submitting.current) return;
+    if (submitting.current || !model.ready) return;
     setError('');
     if (!url || !clientId.trim() || !authorizationCode.trim()) {
       setError('An Error has occured');
@@ -66,8 +68,20 @@ export default function LoginScreen() {
               value={authorizationCode} onChangeText={(value) => { setAuthorizationCode(value); setError(''); }}
               style={[styles.input, styles.multilineInput]} />
             {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-            <Pressable accessibilityRole="button" accessibilityState={{ disabled: isLoading, busy: isLoading }} disabled={isLoading}
-              onPress={submit} style={({ pressed }) => [styles.button, (pressed || isLoading) && styles.pressed]}>
+            <View style={styles.download}>
+              <Text style={styles.label}>FunctionGemma model</Text>
+              {model.error ? <>
+                <Text accessibilityRole="alert" style={styles.error}>{model.error}</Text>
+                <Pressable accessibilityRole="button" onPress={model.retry} style={styles.retry}>
+                  <Text style={styles.retryText}>Retry loading model</Text>
+                </Pressable>
+              </> : model.ready ? <Text style={styles.downloadText}>Model ready</Text> : <>
+                <ActivityIndicator accessibilityLabel="Preparing bundled model" color="#2563eb" />
+                <Text style={styles.downloadText}>Preparing model…</Text>
+              </>}
+            </View>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: isLoading || !model.ready, busy: isLoading }} disabled={isLoading || !model.ready}
+              onPress={submit} style={({ pressed }) => [styles.button, pressed && styles.pressed, (isLoading || !model.ready) && styles.disabled]}>
               <Text style={styles.buttonText}>{isLoading ? 'Logging in…' : 'Log in'}</Text>
             </Pressable>
           </View>

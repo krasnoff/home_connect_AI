@@ -15,4 +15,11 @@ export const styles = StyleSheet.create({
   button: { backgroundColor: '#2563eb', minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', padding: 14 },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
   pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.45 },
+  download: { marginBottom: 20, gap: 8 },
+  downloadText: { color: '#475569', fontSize: 14, textAlign: 'center' },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: '#e2e8f0', overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: '#2563eb' },
+  retry: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  retryText: { color: '#2563eb', fontWeight: '600' },
 });

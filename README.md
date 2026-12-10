@@ -6,8 +6,7 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 
 The app bundles `assets/models/mobile_actions_q8_ekv1024.litertlm` using Metro's
 `litertlm` asset extension. The login screen prepares this local asset with
-`expo-asset` and enables login once its local URI is available. The hook exposes
-`localUri` for a compatible model runtime. No Hugging Face URL is required.
+`expo-asset` and enables login once its local URI is available. The chat screen uses this local URI with the native LiteRT-LM runtime. No Hugging Face URL is required.
 
 Restart Metro with `npx expo start --clear` after changing its configuration.
 During development the asset may be fetched from Metro; an installed release
@@ -63,3 +62,31 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## On-device chat
+
+After login, `/chat` loads the bundled FunctionGemma model using LiteRT-LM.
+The local Expo module in `modules/litert-lm` autolinks into Android builds and
+pins `litertlm-android` to 0.16.1 for compatibility with Expo's Kotlin compiler.
+Initialization and inference run on a serial background worker. Conversation
+history stays in memory until New chat, logout, or leaving the screen.
+
+Build and install the Android app after pulling this change:
+
+```bash
+npx expo run:android
+```
+
+Expo Go cannot load this custom native module. iOS and web show an availability
+message; their inference runtimes are not implemented. Test inference on a
+compatible physical Android device. Native compilation alone does not verify
+that the bundled model can run on a particular device.
+
+The bundled `mobile_actions_q8_ekv1024.litertlm` model specializes in mobile
+actions rather than general conversation. Responses and generated tool calls
+are displayed as text; no actions are executed and no Home Connect tools are
+registered. Input is limited to 2,000 characters and each reply to 256 tokens.
+The model uses a 1,024-token context; start a new chat if it fills up. Model
+loading and generation failures offer a reload that clears the conversation.
+
+Runtime API reference: https://github.com/google-ai-edge/LiteRT-LM/blob/v0.16.1/docs/api/kotlin/getting_started.md

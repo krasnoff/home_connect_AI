@@ -1,0 +1,17 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.litertlm'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.litertlm'
+  defaultConfig { minSdkVersion 24 }
+}
+
+dependencies {
+  // 0.16.1 supports the Kotlin 2.2 compiler used by this Expo SDK.
+  implementation 'com.google.ai.edge.litertlm:litertlm-android:0.16.1'
+}

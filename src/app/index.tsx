@@ -39,7 +39,7 @@ export default function LoginScreen() {
         setError('An Error has occured');
         return;
       }
-      // The protected navigator opens success only after these tokens are stored.
+      // The protected navigator opens chat only after these tokens are stored.
       login(result.data);
     } finally {
       submitting.current = false;

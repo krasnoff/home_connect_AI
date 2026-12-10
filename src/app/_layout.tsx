@@ -13,6 +13,7 @@ function AppNavigator() {
         <Stack.Screen name="index" />
       </Stack.Protected>
       <Stack.Protected guard={isLoggedIn}>
+        <Stack.Screen name="chat" />
         <Stack.Screen name="success" />
       </Stack.Protected>
     </Stack>

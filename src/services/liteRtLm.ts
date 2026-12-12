@@ -1,9 +1,12 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
+export type ModelResponse = { text: string; toolCalls: { name: string; arguments: Record<string, unknown> }[] };
+
 type LiteRtLm = {
   initialize: (modelUri: string) => Promise<string>;
-  sendMessage: (session: string, text: string) => Promise<string>;
+  sendMessage: (session: string, text: string) => Promise<ModelResponse>;
+  sendToolResults: (session: string, results: string) => Promise<ModelResponse>;
   dispose: (session: string) => Promise<void>;
 };
 

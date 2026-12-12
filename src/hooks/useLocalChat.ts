@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useHomeAppliances } from '@/context/homeAppliances';
 import { useModelDownload } from '@/hooks/useModelDownload';
 import { liteRtLm, runtimeUnavailable } from '@/services/liteRtLm';
 
@@ -6,6 +7,7 @@ export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string
 
 export function useLocalChat() {
   const model = useModelDownload();
+  const { getHomeAppliances } = useHomeAppliances();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
@@ -57,10 +59,28 @@ export function useLocalChat() {
     const messageId = `${version}-${Date.now()}`;
     setMessages((items) => [...items, { id: messageId, role: 'user', text: prompt }]);
     try {
-      const response = await runtime.sendMessage(id, prompt);
+      let response = await runtime.sendMessage(id, prompt);
+      for (let round = 0; response.toolCalls.length > 0; round += 1) {
+        if (version !== revision.current) return true;
+        if (round >= 3) throw new Error('The model requested too many tools. Start a new chat to retry.');
+        const results = [];
+        for (const call of response.toolCalls) {
+          if (call.name !== 'getHomeAppliances' || Object.keys(call.arguments).length > 0) {
+            results.push({ name: call.name, response: { error: 'Unsupported tool or arguments.' } });
+            continue;
+          }
+          try {
+            results.push({ name: call.name, response: await getHomeAppliances() });
+          } catch (cause: unknown) {
+            results.push({ name: call.name, response: { error: cause instanceof Error ? cause.message : 'Could not retrieve appliances.' } });
+          }
+        }
+        if (version !== revision.current) return true;
+        response = await runtime.sendToolResults(id, JSON.stringify(results));
+      }
       if (version === revision.current) {
         setMessages((items) => [...items, {
-          id: `${messageId}-reply`, role: 'assistant', text: response.trim() || 'The model returned an empty response.',
+          id: `${messageId}-reply`, role: 'assistant', text: response.text.trim() || 'The model returned an empty response.',
         }]);
       }
     } catch (cause: unknown) {

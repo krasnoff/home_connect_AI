@@ -1,6 +1,12 @@
 package expo.modules.litertlm
 
 import android.net.Uri
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.OpenApiTool
+import com.google.ai.edge.litertlm.tool
+import com.google.gson.JsonParser
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -40,8 +46,17 @@ class LiteRtLmModule : Module() {
           ))
           engine = candidate
           candidate.initialize()
-          // Expose tool-call output without dispatching any real actions.
-          conversation = candidate.createConversation(ConversationConfig(automaticToolCalling = false))
+          val applianceTool = object : OpenApiTool {
+            override fun getToolDescriptionJsonString() = """
+              {"name":"getHomeAppliances","description":"Get all Home Connect appliances available to the signed-in user, including their connection status.","parameters":{"type":"object","properties":{},"required":[]}}
+            """.trimIndent()
+            override fun execute(paramsJsonString: String): String =
+              error("Tools must be dispatched by the application.")
+          }
+          conversation = candidate.createConversation(ConversationConfig(
+            tools = listOf(tool(applianceTool)),
+            automaticToolCalling = false,
+          ))
           session = UUID.randomUUID().toString()
           promise.resolve(session)
         } catch (error: Exception) {
@@ -58,13 +73,26 @@ class LiteRtLmModule : Module() {
           require(text.isNotBlank()) { "Enter a message." }
           val chat = checkNotNull(conversation) { "The model is not ready." }
           val response = chat.sendMessage(text, maxOutputToken = 256)
-          val textOutput = response.toString()
-          val toolOutput = response.toolCalls.joinToString("\n") { call ->
-            "${call.name}(${call.arguments})"
-          }
-          promise.resolve(listOf(textOutput, toolOutput).filter { it.isNotBlank() }.joinToString("\n"))
+          promise.resolve(serialize(response))
         } catch (error: Exception) {
           promise.reject("ERR_GENERATION", error.message ?: "Could not generate a response", error)
+        }
+      }
+    }
+
+    AsyncFunction("sendToolResults") { id: String, results: String, promise: Promise ->
+      worker.execute {
+        try {
+          check(session == id) { "This chat session has ended." }
+          val chat = checkNotNull(conversation) { "The model is not ready." }
+          val contents = JsonParser.parseString(results).asJsonArray.map { entry ->
+            val result = entry.asJsonObject
+            Content.ToolResponse(result.get("name").asString, result.get("response"))
+          }
+          val response = chat.sendMessage(Message.tool(Contents.of(contents)), maxOutputToken = 256)
+          promise.resolve(serialize(response))
+        } catch (error: Exception) {
+          promise.reject("ERR_GENERATION", error.message ?: "Could not process tool results", error)
         }
       }
     }
@@ -81,6 +109,13 @@ class LiteRtLmModule : Module() {
       worker.shutdown()
     }
   }
+
+  private fun serialize(message: Message): Map<String, Any> = mapOf(
+    "text" to message.toString(),
+    "toolCalls" to message.toolCalls.map { call ->
+      mapOf("name" to call.name, "arguments" to call.arguments)
+    },
+  )
 
   private fun release() {
     // Always clear ownership, even if the native runtime fails during teardown.

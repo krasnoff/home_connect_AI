@@ -1,8 +1,9 @@
+import { HomeAppliancesProvider } from '@/context/homeAppliances';
 import { Stack } from 'expo-router';
 import { AuthProvider, useAuth } from '@/context/auth';
 
 export default function RootLayout() {
-  return <AuthProvider><AppNavigator /></AuthProvider>;
+  return <AuthProvider><HomeAppliancesProvider><AppNavigator /></HomeAppliancesProvider></AuthProvider>;
 }
 
 function AppNavigator() {

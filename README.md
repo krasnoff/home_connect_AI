@@ -83,9 +83,15 @@ compatible physical Android device. Native compilation alone does not verify
 that the bundled model can run on a particular device.
 
 The bundled `mobile_actions_q8_ekv1024.litertlm` model specializes in mobile
-actions rather than general conversation. Responses and generated tool calls
-are displayed as text; no actions are executed and no Home Connect tools are
-registered. Input is limited to 2,000 characters and each reply to 256 tokens.
+actions rather than general conversation. The engine registers `getHomeAppliances`, a tool with no arguments. When called,
+the app sends `GET ${EXPO_PUBLIC_BASE_URL}/api/homeappliances` with the current
+auth context's Bearer access token, validates the response, stores it in
+`HomeAppliancesProvider`, and returns the result to the model. The base URL may
+include a trailing slash; set it to `https://simulator.home-connect.com/`.
+Use `useHomeAppliances()` to access `appliances` (the full `HomeapplianceObj`),
+`isLoading`, `error`, or call `getHomeAppliances()` directly. Appliance state
+clears on logout or credential changes. API failures are returned as tool errors;
+unknown tools are never executed. Each turn allows up to three tool rounds. Input is limited to 2,000 characters and each reply to 256 tokens.
 The model uses a 1,024-token context; start a new chat if it fills up. Model
 loading and generation failures offer a reload that clears the conversation.
 

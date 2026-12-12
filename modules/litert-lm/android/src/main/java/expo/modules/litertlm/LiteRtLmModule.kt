@@ -54,6 +54,16 @@ class LiteRtLmModule : Module() {
               error("Tools must be dispatched by the application.")
           }
           conversation = candidate.createConversation(ConversationConfig(
+            systemInstruction = Contents.of(
+              "You are a model that can do function calling with the following functions. " +
+                "Whenever the user asks to list, show, or retrieve " +
+                "their appliances, call getHomeAppliances with no arguments to fetch fresh data. " +
+                "Do this for every such user request, even if the same request was made earlier " +
+                "or appliance data is already in the conversation. After the tool responds, " +
+                "answer using that result; do not call it again for the same request unless the user asks. " +
+                "The user is already signed in. No user name, ID, or other input is needed for this tool. " +
+                "If the tool fails, report the error instead of presenting old data as current."
+            ),
             tools = listOf(tool(applianceTool)),
             automaticToolCalling = false,
           ))

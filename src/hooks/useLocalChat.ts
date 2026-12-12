@@ -70,7 +70,9 @@ export function useLocalChat() {
             continue;
           }
           try {
+            if (__DEV__) console.info('[chat] Calling getHomeAppliances for this request.');
             results.push({ name: call.name, response: await getHomeAppliances() });
+            if (__DEV__) console.info('[chat] getHomeAppliances fetched fresh data successfully.');
           } catch (cause: unknown) {
             results.push({ name: call.name, response: { error: cause instanceof Error ? cause.message : 'Could not retrieve appliances.' } });
           }

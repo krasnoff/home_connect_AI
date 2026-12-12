@@ -92,6 +92,19 @@ Use `useHomeAppliances()` to access `appliances` (the full `HomeapplianceObj`),
 `isLoading`, `error`, or call `getHomeAppliances()` directly. Appliance state
 clears on logout or credential changes. API failures are returned as tool errors;
 unknown tools are never executed. Each turn allows up to three tool rounds. Input is limited to 2,000 characters and each reply to 256 tokens.
+The conversation instructs the model to fetch fresh data with `getHomeAppliances`
+for every appliance-list request, including repeated requests in the same chat.
+Development logs report each dispatched call and successful fetch without logging
+credentials or appliance data. To verify on Android, start a new chat and send
+`I want a list of all my applices` twice, waiting for each reply. Confirm a new
+`[chat] Calling getHomeAppliances for this request.` and successful-fetch log for
+each turn. This is a model instruction, not an application-enforced guarantee.
+On-device verification on a Pixel 8a (2026-12-12): three identical requests in a
+fresh chat produced no tool call on turn 1 (the model incorrectly requested a
+user name), then separate successful fresh fetches on turns 2 and 3. Turn 3
+failed while processing the tool result with `Prefill input length exceeds
+available state entries (remaining capacity: 80)`. The instruction alone does
+not make this bundled model reliable for every request or long conversations.
 The model uses a 1,024-token context; start a new chat if it fills up. Model
 loading and generation failures offer a reload that clears the conversation.
 

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useHomeAppliances } from '@/context/homeAppliances';
 import { useModelDownload } from '@/hooks/useModelDownload';
+import { isStatusKey } from '@/services/applianceStatus';
 import { liteRtLm, runtimeUnavailable } from '@/services/liteRtLm';
 
 export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string };
 
 export function useLocalChat() {
   const model = useModelDownload();
-  const { getHomeAppliances } = useHomeAppliances();
+  const { getHomeAppliances, getApplianceStatus } = useHomeAppliances();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
@@ -65,14 +66,21 @@ export function useLocalChat() {
         if (round >= 3) throw new Error('The model requested too many tools. Start a new chat to retry.');
         const results = [];
         for (const call of response.toolCalls) {
-          if (call.name !== 'getHomeAppliances' || Object.keys(call.arguments).length > 0) {
-            results.push({ name: call.name, response: { error: 'Unsupported tool or arguments.' } });
-            continue;
-          }
+          const { name, arguments: args } = call;
+          const { haId, state } = args;
+          const count = Object.keys(args).length;
           try {
-            if (__DEV__) console.info('[chat] Calling getHomeAppliances for this request.');
-            results.push({ name: call.name, response: await getHomeAppliances() });
-            if (__DEV__) console.info('[chat] getHomeAppliances fetched fresh data successfully.');
+            if (name === 'getHomeAppliances' && count === 0) {
+              results.push({ name, response: await getHomeAppliances() });
+            } else if (name === 'getApplianceStatus' && count === 2 &&
+              typeof haId === 'string' && haId.trim() && isStatusKey(state)) {
+              const value = await getApplianceStatus(haId, state);
+              results.push({ name, response: { haId, state, value } });
+            } else {
+              results.push({ name, response: { error: 'Unsupported tool or arguments.' } });
+              continue;
+            }
+            if (__DEV__) console.info(`[chat] ${name} fetched fresh data successfully.`);
           } catch (cause: unknown) {
             results.push({ name: call.name, response: { error: cause instanceof Error ? cause.message : 'Could not retrieve appliances.' } });
           }

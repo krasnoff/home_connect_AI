@@ -42,7 +42,7 @@ class LiteRtLmModule : Module() {
             modelPath = path,
             backend = Backend.CPU(),
             cacheDir = context.cacheDir.absolutePath,
-            maxNumTokens = 1024,
+            maxNumTokens = 2048,
           ))
           engine = candidate
           candidate.initialize()
@@ -53,18 +53,41 @@ class LiteRtLmModule : Module() {
             override fun execute(paramsJsonString: String): String =
               error("Tools must be dispatched by the application.")
           }
+          val statusTool = object : OpenApiTool {
+            override fun getToolDescriptionJsonString() = """
+              {
+                "name": "getApplianceStatus",
+                "description": "Read one current appliance state.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "haId": {"type": "string", "description": "Exact haId from getHomeAppliances"},
+                    "state": {"type": "string", "enum": [
+                      "BSH.Common.Status.OperationState",
+                      "BSH.Common.Status.DoorState",
+                      "BSH.Common.Status.RemoteControlActive",
+                      "BSH.Common.Status.RemoteControlStartAllowed",
+                      "BSH.Common.Status.LocalControlActive",
+                      "BSH.Common.Setting.PowerState"
+                    ]}
+                  },
+                  "required": ["haId", "state"]
+                }
+              }
+            """.trimIndent()
+            override fun execute(paramsJsonString: String): String =
+              error("Tools must be dispatched by the application.")
+          }
           conversation = candidate.createConversation(ConversationConfig(
             systemInstruction = Contents.of(
               "You are a model that can do function calling with the following functions. " +
-                "Whenever the user asks to list, show, or retrieve " +
-                "their appliances, call getHomeAppliances with no arguments to fetch fresh data. " +
-                "Do this for every such user request, even if the same request was made earlier " +
-                "or appliance data is already in the conversation. After the tool responds, " +
-                "answer using that result; do not call it again for the same request unless the user asks. " +
-                "The user is already signed in. No user name, ID, or other input is needed for this tool. " +
-                "If the tool fails, report the error instead of presenting old data as current."
+                "The user is signed in. For each appliance list or connectivity request, call getHomeAppliances with no arguments. " +
+                "For operation, door, control or power questions, call getApplianceStatus with haId and the full state key. " +
+                "If haId is unknown, first call getHomeAppliances and use the matching haId. Ask if ambiguous. " +
+                "Fetch fresh data for each user request. Answer from the results without repeating identical calls. " +
+                "Report errors instead of using stale data."
             ),
-            tools = listOf(tool(applianceTool)),
+            tools = listOf(tool(applianceTool), tool(statusTool)),
             automaticToolCalling = false,
           ))
           session = UUID.randomUUID().toString()

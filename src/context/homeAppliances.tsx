@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { fetchApplianceStatus, type StatusKey, type StatusValue } from '@/services/applianceStatus';
 import { useAuth } from '@/context/auth';
 import { isHomeapplianceObj, type HomeapplianceObj } from '@/types/homeAppliances';
 
@@ -6,6 +7,7 @@ type HomeAppliancesContextValue = {
   appliances: HomeapplianceObj | null;
   isLoading: boolean;
   error: string | null;
+  getApplianceStatus: <K extends StatusKey>(haId: string, key: K) => Promise<StatusValue<K>>;
   getHomeAppliances: () => Promise<HomeapplianceObj>;
 };
 const HomeAppliancesContext = createContext<HomeAppliancesContextValue | null>(null);
@@ -23,6 +25,22 @@ function HomeAppliancesSession({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+
+  const statusRequests = useRef(new Set<AbortController>());
+  useEffect(() => {
+    const pending = statusRequests.current;
+    return () => pending.forEach(controller => controller.abort());
+  }, []);
+
+  const getApplianceStatus = useCallback(async <K extends StatusKey,>(haId: string, key: K) => {
+    const controller = new AbortController();
+    statusRequests.current.add(controller);
+    try {
+      return await fetchApplianceStatus(haId, key, tokens?.access_token, controller.signal);
+    } finally {
+      statusRequests.current.delete(controller);
+    }
+  }, [tokens]);
 
   const getHomeAppliances = useCallback(async () => {
     request.current?.abort();
@@ -57,7 +75,7 @@ function HomeAppliancesSession({ children }: PropsWithChildren) {
     }
   }, [tokens]);
 
-  return <HomeAppliancesContext.Provider value={{ appliances, isLoading, error, getHomeAppliances }}>{children}</HomeAppliancesContext.Provider>;
+  return <HomeAppliancesContext.Provider value={{ appliances, isLoading, error, getHomeAppliances, getApplianceStatus }}>{children}</HomeAppliancesContext.Provider>;
 }
 
 export function useHomeAppliances() {

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
-import { fetchApplianceStatus, type StatusKey, type StatusValue } from '@/services/applianceStatus';
+import { fetchApplianceStatus, fetchApplianceStatuses, type ApplianceStatusEntry, type StatusKey, type StatusValue } from '@/services/applianceStatus';
 import { useAuth } from '@/context/auth';
 import { isHomeapplianceObj, type HomeapplianceObj } from '@/types/homeAppliances';
 
@@ -7,6 +7,7 @@ type HomeAppliancesContextValue = {
   appliances: HomeapplianceObj | null;
   isLoading: boolean;
   error: string | null;
+  getApplianceStatuses: (haId: string) => Promise<ApplianceStatusEntry[]>;
   getApplianceStatus: <K extends StatusKey>(haId: string, key: K) => Promise<StatusValue<K>>;
   getHomeAppliances: () => Promise<HomeapplianceObj>;
 };
@@ -32,15 +33,23 @@ function HomeAppliancesSession({ children }: PropsWithChildren) {
     return () => pending.forEach(controller => controller.abort());
   }, []);
 
-  const getApplianceStatus = useCallback(async <K extends StatusKey,>(haId: string, key: K) => {
+  const runStatusRequest = useCallback(async <T,>(requestStatus: (signal: AbortSignal) => Promise<T>) => {
     const controller = new AbortController();
     statusRequests.current.add(controller);
     try {
-      return await fetchApplianceStatus(haId, key, tokens?.access_token, controller.signal);
+      return await requestStatus(controller.signal);
     } finally {
       statusRequests.current.delete(controller);
     }
-  }, [tokens]);
+  }, []);
+
+  const getApplianceStatus = useCallback(<K extends StatusKey,>(haId: string, key: K) =>
+    runStatusRequest(signal => fetchApplianceStatus(haId, key, tokens?.access_token, signal)),
+  [runStatusRequest, tokens]);
+
+  const getApplianceStatuses = useCallback((haId: string) =>
+    runStatusRequest(signal => fetchApplianceStatuses(haId, tokens?.access_token, signal)),
+  [runStatusRequest, tokens]);
 
   const getHomeAppliances = useCallback(async () => {
     request.current?.abort();
@@ -75,7 +84,7 @@ function HomeAppliancesSession({ children }: PropsWithChildren) {
     }
   }, [tokens]);
 
-  return <HomeAppliancesContext.Provider value={{ appliances, isLoading, error, getHomeAppliances, getApplianceStatus }}>{children}</HomeAppliancesContext.Provider>;
+  return <HomeAppliancesContext.Provider value={{ appliances, isLoading, error, getHomeAppliances, getApplianceStatus, getApplianceStatuses }}>{children}</HomeAppliancesContext.Provider>;
 }
 
 export function useHomeAppliances() {

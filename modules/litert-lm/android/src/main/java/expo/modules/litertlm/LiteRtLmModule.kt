@@ -53,6 +53,23 @@ class LiteRtLmModule : Module() {
             override fun execute(paramsJsonString: String): String =
               error("Tools must be dispatched by the application.")
           }
+          val statusesTool = object : OpenApiTool {
+            override fun getToolDescriptionJsonString() = """
+              {
+                "name": "getApplianceStatuses",
+                "description": "Read all current status entries for one appliance.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "haId": {"type": "string", "description": "Exact haId from getHomeAppliances"}
+                  },
+                  "required": ["haId"]
+                }
+              }
+            """.trimIndent()
+            override fun execute(paramsJsonString: String): String =
+              error("Tools must be dispatched by the application.")
+          }
           val statusTool = object : OpenApiTool {
             override fun getToolDescriptionJsonString() = """
               {
@@ -82,12 +99,13 @@ class LiteRtLmModule : Module() {
             systemInstruction = Contents.of(
               "You are a model that can do function calling with the following functions. " +
                 "The user is signed in. For each appliance list or connectivity request, call getHomeAppliances with no arguments. " +
-                "For operation, door, control or power questions, call getApplianceStatus with haId and the full state key. " +
+                "For an overall status or multiple statuses, call getApplianceStatuses with only haId. " +
+                "For a single operation, door, control or power question, call getApplianceStatus with haId and the full state key. " +
                 "If haId is unknown, first call getHomeAppliances and use the matching haId. Ask if ambiguous. " +
                 "Fetch fresh data for each user request. Answer from the results without repeating identical calls. " +
                 "Report errors instead of using stale data."
             ),
-            tools = listOf(tool(applianceTool), tool(statusTool)),
+            tools = listOf(tool(applianceTool), tool(statusTool), tool(statusesTool)),
             automaticToolCalling = false,
           ))
           session = UUID.randomUUID().toString()

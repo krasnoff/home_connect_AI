@@ -8,7 +8,7 @@ export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string
 
 export function useLocalChat() {
   const model = useModelDownload();
-  const { getHomeAppliances, getApplianceStatus } = useHomeAppliances();
+  const { getHomeAppliances, getApplianceStatus, getApplianceStatuses } = useHomeAppliances();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
@@ -72,6 +72,8 @@ export function useLocalChat() {
           try {
             if (name === 'getHomeAppliances' && count === 0) {
               results.push({ name, response: await getHomeAppliances() });
+            } else if (name === 'getApplianceStatuses' && count === 1 && typeof haId === 'string' && haId.trim()) {
+              results.push({ name, response: { haId, status: await getApplianceStatuses(haId) } });
             } else if (name === 'getApplianceStatus' && count === 2 &&
               typeof haId === 'string' && haId.trim() && isStatusKey(state)) {
               const value = await getApplianceStatus(haId, state);

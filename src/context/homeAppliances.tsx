@@ -1,4 +1,4 @@
-import { fetchAppliancePrograms, type ApplianceProgram } from '@/services/appliancePrograms';
+import { fetchApplianceProgram, fetchAppliancePrograms, type ApplianceProgram, type ApplianceProgramDetails } from '@/services/appliancePrograms';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { fetchApplianceStatus, fetchApplianceStatuses, type ApplianceStatusEntry, type StatusKey, type StatusValue } from '@/services/applianceStatus';
 import { useAuth } from '@/context/auth';
@@ -8,6 +8,7 @@ type HomeAppliancesContextValue = {
   appliances: HomeapplianceObj | null;
   isLoading: boolean;
   error: string | null;
+  getApplianceProgram: (haId: string, programId: string) => Promise<ApplianceProgramDetails>;
   getAppliancePrograms: (haId: string) => Promise<ApplianceProgram[]>;
   getApplianceStatuses: (haId: string) => Promise<ApplianceStatusEntry[]>;
   getApplianceStatus: <K extends StatusKey>(haId: string, key: K) => Promise<StatusValue<K>>;
@@ -47,6 +48,10 @@ function HomeAppliancesSession({ children }: PropsWithChildren) {
 
   const getApplianceStatus = useCallback(<K extends StatusKey,>(haId: string, key: K) =>
     runApplianceRequest(signal => fetchApplianceStatus(haId, key, tokens?.access_token, signal)),
+  [runApplianceRequest, tokens]);
+
+  const getApplianceProgram = useCallback((haId: string, programId: string) =>
+    runApplianceRequest(signal => fetchApplianceProgram(haId, programId, tokens?.access_token, signal)),
   [runApplianceRequest, tokens]);
 
   const getAppliancePrograms = useCallback((haId: string) =>
@@ -90,7 +95,7 @@ function HomeAppliancesSession({ children }: PropsWithChildren) {
     }
   }, [tokens]);
 
-  return <HomeAppliancesContext.Provider value={{ appliances, isLoading, error, getHomeAppliances, getApplianceStatus, getApplianceStatuses, getAppliancePrograms }}>{children}</HomeAppliancesContext.Provider>;
+  return <HomeAppliancesContext.Provider value={{ appliances, isLoading, error, getHomeAppliances, getApplianceStatus, getApplianceStatuses, getAppliancePrograms, getApplianceProgram }}>{children}</HomeAppliancesContext.Provider>;
 }
 
 export function useHomeAppliances() {

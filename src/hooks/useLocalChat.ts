@@ -8,7 +8,7 @@ export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string
 
 export function useLocalChat() {
   const model = useModelDownload();
-  const { getHomeAppliances, getApplianceStatus, getApplianceStatuses, getAppliancePrograms } = useHomeAppliances();
+  const { getHomeAppliances, getApplianceStatus, getApplianceStatuses, getAppliancePrograms, getApplianceProgram } = useHomeAppliances();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
@@ -67,13 +67,16 @@ export function useLocalChat() {
         const results = [];
         for (const call of response.toolCalls) {
           const { name, arguments: args } = call;
-          const { haId, state } = args;
+          const { haId, state, programId } = args;
           const count = Object.keys(args).length;
           try {
             if (name === 'getHomeAppliances' && count === 0) {
               results.push({ name, response: await getHomeAppliances() });
             } else if (name === 'getAppliancePrograms' && count === 1 && typeof haId === 'string' && haId.trim()) {
               results.push({ name, response: { haId, programs: await getAppliancePrograms(haId) } });
+            } else if (name === 'getApplianceProgram' && count === 2 &&
+              typeof haId === 'string' && haId.trim() && typeof programId === 'string' && programId.trim()) {
+              results.push({ name, response: { haId, program: await getApplianceProgram(haId, programId) } });
             } else if (name === 'getApplianceStatuses' && count === 1 && typeof haId === 'string' && haId.trim()) {
               results.push({ name, response: { haId, status: await getApplianceStatuses(haId) } });
             } else if (name === 'getApplianceStatus' && count === 2 &&

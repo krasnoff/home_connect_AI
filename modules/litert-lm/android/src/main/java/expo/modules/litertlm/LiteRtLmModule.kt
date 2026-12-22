@@ -70,6 +70,24 @@ class LiteRtLmModule : Module() {
             override fun execute(paramsJsonString: String): String =
               error("Tools must be dispatched by the application.")
           }
+          val programTool = object : OpenApiTool {
+            override fun getToolDescriptionJsonString() = """
+              {
+                "name": "getApplianceProgram",
+                "description": "Read one available program and its options and constraints.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "haId": {"type": "string", "description": "Exact haId from getHomeAppliances"},
+                    "programId": {"type": "string", "description": "Exact program key from getAppliancePrograms"}
+                  },
+                  "required": ["haId", "programId"]
+                }
+              }
+            """.trimIndent()
+            override fun execute(paramsJsonString: String): String =
+              error("Tools must be dispatched by the application.")
+          }
           val statusesTool = object : OpenApiTool {
             override fun getToolDescriptionJsonString() = """
               {
@@ -117,13 +135,14 @@ class LiteRtLmModule : Module() {
               "You are a model that can do function calling with the following functions. " +
                 "The user is signed in. For each appliance list or connectivity request, call getHomeAppliances with no arguments. " +
                 "For a list of programs or cycles, call getAppliancePrograms with only haId. " +
+                "For one program or its options, call getApplianceProgram with haId and programId. If the key is unknown, first call getAppliancePrograms for that appliance. Ask if ambiguous. " +
                 "For an overall status or multiple statuses, call getApplianceStatuses with only haId. " +
                 "For a single operation, door, control or power question, call getApplianceStatus with haId and the full state key. " +
                 "If haId is unknown, first call getHomeAppliances and use the matching haId. Ask if ambiguous. " +
                 "Fetch fresh data for each user request. Answer from the results without repeating identical calls. " +
                 "Report errors instead of using stale data."
             ),
-            tools = listOf(tool(applianceTool), tool(statusTool), tool(statusesTool), tool(programsTool)),
+            tools = listOf(tool(applianceTool), tool(statusTool), tool(statusesTool), tool(programsTool), tool(programTool)),
             automaticToolCalling = false,
           ))
           session = UUID.randomUUID().toString()
